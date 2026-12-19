@@ -7,6 +7,8 @@ of inflation are visible.
 
 > Status: **v0.4** – web dashboard and command-line version with live prices and real returns. See the [roadmap](#roadmap).
 
+**[Open the live demo](https://real-return-tracker.streamlit.app/)** (example data; it may need a minute to wake up)
+
 ![Dashboard with the example data](docs/dashboard.png)
 
 ## Example
@@ -71,6 +73,10 @@ The dashboard opens at <http://localhost:8501>. With `--server.address localhost
 only be reached from your own computer; without it, others on the same network could
 open it too. It shows your own `data/transactions.csv` if it exists, otherwise the
 example data. You can also upload another CSV file in the sidebar.
+
+The [live demo](https://real-return-tracker.streamlit.app/) runs on Streamlit Community
+Cloud. A file uploaded there is sent to that server, so use the dashboard on your own
+computer for your real purchases.
 
 - **Return over time:** the gap between the two lines is the effect of inflation.
 - **Value over time:** portfolio value next to the invested money.
