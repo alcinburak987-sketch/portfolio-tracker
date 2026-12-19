@@ -100,6 +100,15 @@ def summarize(
     return holdings
 
 
+def usd_cash_value(transactions: Iterable[Transaction], current_usd_try: Decimal) -> Decimal:
+    """Value today in TRY if the money had been kept in US dollars instead.
+
+    Every purchase is exchanged at the rate of its own day. Interest is not included.
+    """
+    dollars = sum((tx.cost_try / tx.usd_try for tx in transactions), Decimal(0))
+    return dollars * current_usd_try
+
+
 def total(holdings: Iterable[Holding]) -> Holding:
     """Combine all positions into one portfolio-level summary."""
     holdings = list(holdings)

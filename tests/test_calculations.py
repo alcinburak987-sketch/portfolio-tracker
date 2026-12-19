@@ -3,7 +3,7 @@ from decimal import Decimal as D
 
 import pytest
 
-from portfolio_tracker.calculations import summarize, total
+from portfolio_tracker.calculations import summarize, total, usd_cash_value
 from portfolio_tracker.transactions import Transaction
 
 
@@ -28,6 +28,22 @@ def test_average_cost_uses_all_purchases():
 
     # (1*100 + 3*120) / 4 = 115
     assert h.average_cost_usd == D("115")
+
+
+def test_usd_cash_exchanges_every_purchase_at_its_own_rate():
+    purchases = [
+        tx(shares="1", price="100", usd_try="40"),  # 4,000 TRY -> 100 USD
+        tx(shares="2", price="100", usd_try="50", day=2),  # 10,000 TRY -> 200 USD
+    ]
+
+    assert usd_cash_value(purchases, D("60")) == D("18000")
+
+
+def test_usd_cash_matches_hand_calculation():
+    # 5,000 TRY at 45.93 is 108.86 USD, which is worth 5,592 TRY at 51.365.
+    purchase = tx(shares="1", price=D("5000") / D("45.93"), usd_try="45.93")
+
+    assert round(usd_cash_value([purchase], D("51.365"))) == 5592
 
 
 def test_currency_effect_shows_up_only_in_try_return():

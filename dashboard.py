@@ -15,7 +15,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from portfolio_tracker.calculations import Holding, summarize, total
+from portfolio_tracker.calculations import Holding, summarize, total, usd_cash_value
 from portfolio_tracker.inflation import InflationError, TcmbInflationSource
 from portfolio_tracker.prices import USD_TRY_SYMBOL, PriceFetchError, YahooFinanceSource
 from portfolio_tracker.timeline import build_timeline
@@ -86,7 +86,7 @@ def percent(value: Decimal | None) -> str:
     return "n/a" if value is None else f"{value:+.2%}"
 
 
-def show_summary(holdings: list[Holding]) -> None:
+def show_summary(holdings: list[Holding], kept_in_usd: Decimal) -> None:
     portfolio = total(holdings)
 
     # Boxes in a horizontal container move to the next line when the window is narrow.
@@ -130,6 +130,13 @@ def show_summary(holdings: list[Holding]) -> None:
             "Real return",
             percent(portfolio.real_return_try),
             help="Return in TRY after Turkish inflation: the change in what your money can buy.",
+            width=METRIC_WIDTH,
+        )
+        st.metric(
+            "If kept in USD",
+            f"₺{kept_in_usd:,.0f}",
+            help="Value today if you had only exchanged the same money to US dollars on each "
+            "purchase day. Compare it with the value today.",
             width=METRIC_WIDTH,
         )
 
@@ -269,7 +276,7 @@ def main() -> None:
         rates = None
         holdings = summarize(transactions, prices, usd_try.price)
 
-    show_summary(holdings)
+    show_summary(holdings, usd_cash_value(transactions, usd_try.price))
 
     try:
         timeline = build_timeline(transactions, history, usd_try_history, rates)

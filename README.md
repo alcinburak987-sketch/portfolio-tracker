@@ -37,6 +37,7 @@ The same investment, seen in three ways:
 - Web dashboard with interactive charts of the value and the returns over time
 - Fetches the latest price and USD/TRY rate from Yahoo Finance automatically
 - Calculates the inflation-adjusted (real) return with official Turkish CPI data
+- Compares the result with simply keeping the same money in US dollars
 - Any price can also be entered by hand (works offline)
 - Reads purchases from a simple CSV file
 - Groups purchases by ticker and calculates average cost
@@ -148,7 +149,8 @@ data/               # example transactions
 
 - [x] Fetch current prices and USD/TRY automatically
 - [x] Inflation-adjusted (real) return using Turkish CPI data
-- [ ] Compare against simple alternatives (e.g. holding USD, TRY deposit)
+- [x] Compare with keeping the money in US dollars
+- [ ] Compare with a TRY deposit
 - [ ] Include broker fees and FX spread
 - [x] Web dashboard with charts (Streamlit)
 

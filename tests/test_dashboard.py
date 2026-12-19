@@ -60,7 +60,7 @@ def test_shows_all_returns():
     shown = metrics(app)
     assert list(shown) == [
         "Value today", "Invested", "Shares", "Average cost",
-        "Return in USD", "Return in TRY", "Real return",
+        "Return in USD", "Return in TRY", "Real return", "If kept in USD",
     ]
     assert "n/a" not in shown.values()
     assert not app.error and not app.warning
@@ -73,6 +73,8 @@ def test_shares_and_average_cost_of_one_fund(monkeypatch):
     assert shown["Shares"] == "4.0000"
     # (1 x 600 + 3 x 700) / 4 shares, not simply (600 + 700) / 2
     assert shown["Average cost"] == "$675.00"
+    # 2,700 USD at the fake rate of 50 TRY
+    assert shown["If kept in USD"] == "₺135,000"
 
 
 def test_shares_and_average_cost_are_hidden_for_different_funds(monkeypatch):
