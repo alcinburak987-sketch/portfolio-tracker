@@ -11,6 +11,7 @@ from streamlit.testing.v1 import AppTest
 
 from portfolio_tracker.inflation import InflationError, TcmbInflationSource
 from portfolio_tracker.prices import USD_TRY_SYMBOL, PriceFetchError, YahooFinanceSource
+from portfolio_tracker.transactions import Transaction
 
 DASHBOARD = Path(__file__).parent.parent / "dashboard.py"
 
@@ -42,15 +43,42 @@ def metrics(app):
     return {m.label: m.value for m in app.metric}
 
 
+def use_purchases(monkeypatch, *purchases):
+    """Replace the CSV file with (ticker, shares, price_usd) purchases."""
+    transactions = [
+        Transaction(date(2026, 6, 2), ticker, D(shares), D(price), D("45"))
+        for ticker, shares, price in purchases
+    ]
+    monkeypatch.setattr(
+        "portfolio_tracker.transactions.load_transactions", lambda path: transactions
+    )
+
+
 def test_shows_all_returns():
     app = run()
 
     shown = metrics(app)
     assert list(shown) == [
-        "Value today", "Invested", "Return in USD", "Return in TRY", "Real return",
+        "Value today", "Invested", "Average cost",
+        "Return in USD", "Return in TRY", "Real return",
     ]
     assert "n/a" not in shown.values()
     assert not app.error and not app.warning
+
+
+def test_average_cost_counts_every_share(monkeypatch):
+    use_purchases(monkeypatch, ("VOO", "1", "600"), ("VOO", "3", "700"))
+
+    # (1 x 600 + 3 x 700) / 4 shares, not simply (600 + 700) / 2
+    assert metrics(run())["Average cost"] == "$675.00"
+
+
+def test_average_cost_is_hidden_for_different_funds(monkeypatch):
+    use_purchases(monkeypatch, ("QQQ", "1", "500"), ("VOO", "1", "700"))
+
+    shown = metrics(run())
+    assert "Average cost" not in shown
+    assert "Value today" in shown
 
 
 def test_missing_inflation_shows_warning_but_keeps_the_rest(monkeypatch):

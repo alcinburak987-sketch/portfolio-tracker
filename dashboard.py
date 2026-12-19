@@ -83,10 +83,19 @@ def percent(value: Decimal | None) -> str:
     return "n/a" if value is None else f"{value:+.2%}"
 
 
-def show_summary(portfolio: Holding) -> None:
-    left, right = st.columns(2)
+def show_summary(holdings: list[Holding]) -> None:
+    portfolio = total(holdings)
+
+    left, middle, right = st.columns(3)
     left.metric("Value today", f"₺{portfolio.value_try:,.0f}", f"{portfolio.profit_try:+,.0f} TRY")
-    right.metric("Invested", f"₺{portfolio.cost_try:,.0f}")
+    middle.metric("Invested", f"₺{portfolio.cost_try:,.0f}")
+    # An average over shares of different funds would not mean anything.
+    if len(holdings) == 1:
+        right.metric(
+            "Average cost",
+            f"${portfolio.average_cost_usd:,.2f}",
+            help="Average price paid per share, in USD.",
+        )
 
     usd, lira, real = st.columns(3)
     usd.metric("Return in USD", percent(portfolio.return_usd), help="Change of the fund itself.")
@@ -237,7 +246,7 @@ def main() -> None:
         rates = None
         holdings = summarize(transactions, prices, usd_try.price)
 
-    show_summary(total(holdings))
+    show_summary(holdings)
 
     try:
         timeline = build_timeline(transactions, history, usd_try_history, rates)
