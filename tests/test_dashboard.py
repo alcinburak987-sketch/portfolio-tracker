@@ -59,24 +59,27 @@ def test_shows_all_returns():
 
     shown = metrics(app)
     assert list(shown) == [
-        "Value today", "Invested", "Average cost",
+        "Value today", "Invested", "Shares", "Average cost",
         "Return in USD", "Return in TRY", "Real return",
     ]
     assert "n/a" not in shown.values()
     assert not app.error and not app.warning
 
 
-def test_average_cost_counts_every_share(monkeypatch):
+def test_shares_and_average_cost_of_one_fund(monkeypatch):
     use_purchases(monkeypatch, ("VOO", "1", "600"), ("VOO", "3", "700"))
 
+    shown = metrics(run())
+    assert shown["Shares"] == "4.0000"
     # (1 x 600 + 3 x 700) / 4 shares, not simply (600 + 700) / 2
-    assert metrics(run())["Average cost"] == "$675.00"
+    assert shown["Average cost"] == "$675.00"
 
 
-def test_average_cost_is_hidden_for_different_funds(monkeypatch):
+def test_shares_and_average_cost_are_hidden_for_different_funds(monkeypatch):
     use_purchases(monkeypatch, ("QQQ", "1", "500"), ("VOO", "1", "700"))
 
     shown = metrics(run())
+    assert "Shares" not in shown
     assert "Average cost" not in shown
     assert "Value today" in shown
 

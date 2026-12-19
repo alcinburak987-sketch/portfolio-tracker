@@ -86,18 +86,19 @@ def percent(value: Decimal | None) -> str:
 def show_summary(holdings: list[Holding]) -> None:
     portfolio = total(holdings)
 
-    left, middle, right = st.columns(3)
-    left.metric("Value today", f"₺{portfolio.value_try:,.0f}", f"{portfolio.profit_try:+,.0f} TRY")
-    middle.metric("Invested", f"₺{portfolio.cost_try:,.0f}")
-    # An average over shares of different funds would not mean anything.
+    value, invested, shares, average = st.columns(4)
+    value.metric("Value today", f"₺{portfolio.value_try:,.0f}", f"{portfolio.profit_try:+,.0f} TRY")
+    invested.metric("Invested", f"₺{portfolio.cost_try:,.0f}")
+    # Adding up or averaging shares of different funds would not mean anything.
     if len(holdings) == 1:
-        right.metric(
+        shares.metric("Shares", f"{portfolio.shares:,.4f}", help="Number of shares you own.")
+        average.metric(
             "Average cost",
             f"${portfolio.average_cost_usd:,.2f}",
             help="Average price paid per share, in USD.",
         )
 
-    usd, lira, real = st.columns(3)
+    usd, lira, real, _ = st.columns(4)  # 4 columns to line up with the row above
     usd.metric("Return in USD", percent(portfolio.return_usd), help="Change of the fund itself.")
     lira.metric(
         "Return in TRY",
