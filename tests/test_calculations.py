@@ -67,3 +67,33 @@ def test_total_combines_positions():
 def test_total_of_empty_portfolio_raises():
     with pytest.raises(ValueError):
         total([])
+
+
+def test_real_return_adjusts_each_purchase_separately():
+    # 10% inflation in February: only the January purchase lost value.
+    purchases = [
+        Transaction(date(2026, 1, 5), "VOO", D("1"), D("100"), D("40")),
+        Transaction(date(2026, 2, 5), "VOO", D("1"), D("100"), D("40")),
+    ]
+    rates = {date(2026, 2, 1): D("10")}
+    [h] = summarize(purchases, {"VOO": D("105")}, D("40"), rates)
+
+    assert h.real_cost_try == D("8400")  # 4000 * 1.10 + 4000
+    assert h.return_try == D("0.05")  # looks like a 5% gain...
+    assert h.real_return_try == 0  # ...but purchasing power did not change
+
+
+def test_real_return_is_unknown_without_inflation_data():
+    holdings = summarize([tx()], {"VOO": D("100")}, D("40"))
+
+    assert holdings[0].real_return_try is None
+    assert total(holdings).real_return_try is None
+
+
+def test_total_combines_real_costs():
+    rates = {date(2026, 2, 1): D("10")}
+    prices = {"VOO": D("110"), "QQQ": D("55")}
+    holdings = summarize([tx("VOO"), tx("QQQ", price="50")], prices, D("40"), rates)
+
+    assert total(holdings).real_cost_try == D("6600")
+    assert total(holdings).real_return_try == 0

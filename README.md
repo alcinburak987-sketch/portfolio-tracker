@@ -2,9 +2,10 @@
 
 A small Python tool to track regular investment purchases (for example a monthly
 ETF purchase) and see the real picture: total cost, current value and returns
-**both in USD and in TRY**, so the effect of the exchange rate is visible.
+**in USD, in TRY and after inflation**, so the effects of the exchange rate and
+of inflation are visible.
 
-> Status: **v0.2** – command-line version with live prices. See the [roadmap](#roadmap).
+> Status: **v0.3** – command-line version with live prices and real returns. See the [roadmap](#roadmap).
 
 ## Example
 
@@ -12,20 +13,25 @@ ETF purchase) and see the real picture: total cost, current value and returns
 $ python -m portfolio_tracker data/transactions.example.csv
 
 Prices used:
-  VOO        640.2900  (Yahoo Finance, 2026-12-16)
-  USD/TRY     51.2724  (Yahoo Finance, 2026-12-16)
+  VOO        670.7000  (Yahoo Finance, 2026-12-18)
+  USD/TRY     51.3650  (Yahoo Finance, 2026-12-19)
+Inflation: CPI through 2026-11 (TCMB)
 
-Ticker     Shares   Cost (TRY)  Value (TRY)   P/L (TRY)  Ret USD  Ret TRY
--------------------------------------------------------------------------
-VOO        0.9012    30,000.02    29,585.35     -414.66   -7.95%   -1.38%
+Ticker     Shares   Cost (TRY)  Value (TRY)   P/L (TRY)  Ret USD  Ret TRY Real TRY
+----------------------------------------------------------------------------------
+VOO        0.9012    30,000.02    31,046.45   +1,046.44   -3.58%   +3.49%   -1.05%
 ```
 
-In this example the fund lost about 8% in USD, but in TRY the loss is only
-about 1.4%, because the lira weakened against the dollar during the same period.
+The same investment, seen in three ways:
+
+- **-3.58% in USD:** the fund itself lost value.
+- **+3.49% in TRY:** it looks like a gain, because the lira weakened against the dollar.
+- **-1.05% real:** after Turkish inflation, the money buys slightly less than before.
 
 ## Features
 
 - Fetches the latest price and USD/TRY rate from Yahoo Finance automatically
+- Calculates the inflation-adjusted (real) return with official Turkish CPI data
 - Any price can also be entered by hand (works offline)
 - Reads purchases from a simple CSV file
 - Groups purchases by ticker and calculates average cost
@@ -50,12 +56,29 @@ python -m portfolio_tracker data/transactions.example.csv
 Prices you give by hand are used as they are; everything else is fetched:
 
 ```bash
-python -m portfolio_tracker data/transactions.csv --price VOO=640    # fetch only USD/TRY
-python -m portfolio_tracker data/transactions.csv --price VOO=640 --usdtry 51.2   # fully offline
+python -m portfolio_tracker data/transactions.csv --price VOO=640    # VOO price by hand
+python -m portfolio_tracker data/transactions.csv --price VOO=640 --usdtry 51.2 --no-inflation   # fully offline
 ```
 
 Yahoo Finance data is free but unofficial and can be delayed by about 15 minutes
 during market hours.
+
+## How the real return works
+
+Every purchase is converted to today's money before it is compared with the
+current value:
+
+```text
+real cost   = cost in TRY x (1 + monthly inflation) x (1 + monthly inflation) x ...
+real return = current value in TRY / total real cost - 1
+```
+
+- The months after the purchase month are counted, up to the latest published one.
+- Monthly CPI rates come from the public
+  [inflation table of the Turkish central bank (TCMB)](https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Enflasyon+Verileri/Tuketici+Fiyatlari).
+- CPI is published once a month with a delay, so inflation of the last few weeks is
+  not included and the real return is slightly optimistic when prices are rising.
+- If the data cannot be fetched, the tool prints a warning and shows `n/a`.
 
 ## Your own data
 
@@ -81,6 +104,7 @@ portfolio_tracker/
   transactions.py   # Transaction model + CSV loading and validation
   calculations.py   # cost, value and return calculations
   prices.py         # PriceSource interface + Yahoo Finance implementation
+  inflation.py      # Turkish CPI data + inflation adjustment
   __main__.py       # command-line interface
 tests/              # pytest unit tests (internet replaced by fakes)
 data/               # example transactions
@@ -89,7 +113,7 @@ data/               # example transactions
 ## Roadmap
 
 - [x] Fetch current prices and USD/TRY automatically
-- [ ] Inflation-adjusted (real) return using Turkish CPI data
+- [x] Inflation-adjusted (real) return using Turkish CPI data
 - [ ] Compare against simple alternatives (e.g. holding USD, TRY deposit)
 - [ ] Include broker fees and FX spread
 - [ ] Web dashboard with charts (Streamlit)

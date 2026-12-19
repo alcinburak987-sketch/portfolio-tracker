@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from portfolio_tracker.calculations import Holding, summarize, total
+from portfolio_tracker.inflation import InflationError, InflationSource, TcmbInflationSource
 from portfolio_tracker.prices import (
     USD_TRY_SYMBOL,
     PriceFetchError,
@@ -19,7 +21,7 @@ from portfolio_tracker.prices import (
     YahooFinanceSource,
     fetch_quotes,
 )
-from portfolio_tracker.transactions import load_transactions
+from portfolio_tracker.transactions import Transaction, load_transactions
 
 
 def parse_price(text: str) -> tuple[str, Decimal]:
@@ -60,13 +62,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="set a current price in USD by hand, can be repeated (e.g. --price VOO=640)",
     )
     parser.add_argument("--usdtry", type=positive_decimal, help="set the USD/TRY rate by hand")
+    parser.add_argument(
+        "--no-inflation",
+        action="store_true",
+        help="do not fetch inflation data, skip the real return",
+    )
     return parser
 
 
 def format_row(h: Holding) -> str:
+    real = "n/a" if h.real_return_try is None else f"{h.real_return_try:+.2%}"
     return (
         f"{h.ticker:<6} {h.shares:>10.4f} {h.cost_try:>12,.2f} {h.value_try:>12,.2f} "
-        f"{h.profit_try:>+11,.2f} {h.return_usd:>+8.2%} {h.return_try:>+8.2%}"
+        f"{h.profit_try:>+11,.2f} {h.return_usd:>+8.2%} {h.return_try:>+8.2%} {real:>8}"
     )
 
 
@@ -75,7 +83,30 @@ def describe(label: str, price: Decimal, quote: Quote | None) -> str:
     return f"  {label:<8} {price:>10.4f}  ({origin})"
 
 
-def main(argv: list[str] | None = None, source: PriceSource | None = None) -> int:
+def add_real_return(
+    holdings: list[Holding],
+    transactions: list[Transaction],
+    prices: dict[str, Decimal],
+    usd_try: Decimal,
+    source: InflationSource,
+) -> tuple[list[Holding], date | None]:
+    """Return holdings with inflation applied and the last month of the data.
+
+    Inflation is extra information: if it is unavailable, warn and keep the rest.
+    """
+    try:
+        rates = source.monthly_rates()
+        return summarize(transactions, prices, usd_try, rates), max(rates)
+    except InflationError as e:
+        print(f"warning: real return not available: {e}", file=sys.stderr)
+        return holdings, None
+
+
+def main(
+    argv: list[str] | None = None,
+    source: PriceSource | None = None,
+    inflation_source: InflationSource | None = None,
+) -> int:
     args = build_parser().parse_args(argv)
     manual_prices = dict(args.price)
 
@@ -103,15 +134,24 @@ def main(argv: list[str] | None = None, source: PriceSource | None = None) -> in
         print(f"error: {e}", file=sys.stderr)
         return 1
 
+    inflation_until: date | None = None
+    if not args.no_inflation:
+        inflation_source = inflation_source or TcmbInflationSource()
+        holdings, inflation_until = add_real_return(
+            holdings, transactions, prices, usd_try, inflation_source
+        )
+
     print("Prices used:")
     for t in tickers:
         print(describe(t, prices[t], quotes.get(t)))
     print(describe("USD/TRY", usd_try, quotes.get(USD_TRY_SYMBOL)))
+    if inflation_until:
+        print(f"Inflation: CPI through {inflation_until:%Y-%m} ({inflation_source.name})")
     print()
 
     header = (
         f"{'Ticker':<6} {'Shares':>10} {'Cost (TRY)':>12} {'Value (TRY)':>12} "
-        f"{'P/L (TRY)':>11} {'Ret USD':>8} {'Ret TRY':>8}"
+        f"{'P/L (TRY)':>11} {'Ret USD':>8} {'Ret TRY':>8} {'Real TRY':>8}"
     )
     print(header)
     print("-" * len(header))
