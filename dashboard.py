@@ -1,4 +1,4 @@
-"""Web dashboard. Start it with: streamlit run dashboard.py
+"""Web dashboard. Start it with: streamlit run dashboard.py --server.address localhost
 
 This file only deals with what is on the screen. All calculations live in the
 portfolio_tracker package and are shared with the command-line version.
@@ -51,7 +51,7 @@ COLORS = {
 
 # Streamlit runs this whole file again on every click. The cache keeps the
 # downloaded data for a while, so a click does not cause new requests.
-@st.cache_data(ttl="15m", show_spinner="Fetching prices…")
+@st.cache_data(ttl="15m", max_entries=200, show_spinner="Fetching prices…")
 def fetch_history(symbol: str, start: date) -> pd.Series:
     return YahooFinanceSource().history(symbol, start)
 
@@ -67,6 +67,7 @@ def choose_transactions() -> list[Transaction]:
         st.header("Your purchases")
         upload = st.file_uploader("Upload a CSV file", type="csv")
         st.caption("Columns: `date, ticker, shares, price_usd, usd_try`")
+        st.caption("This app does not save your file.")
 
         if upload is not None:
             text = io.StringIO(upload.getvalue().decode("utf-8-sig"), newline="")

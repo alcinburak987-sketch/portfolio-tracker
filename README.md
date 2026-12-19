@@ -60,15 +60,16 @@ python -m venv .venv
 .venv\Scripts\activate          # Windows (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements-dev.txt
 
-streamlit run dashboard.py      # open the web dashboard
+streamlit run dashboard.py --server.address localhost       # open the web dashboard
 python -m portfolio_tracker data/transactions.example.csv   # or use the command line
-python -m pytest                # run the tests (no internet needed)
+python -m pytest                                            # run the tests (no internet needed)
 ```
 
 ## Dashboard
 
-The dashboard opens at <http://localhost:8501> and can only be reached from your own
-computer. It shows your own `data/transactions.csv` if it exists, otherwise the
+The dashboard opens at <http://localhost:8501>. With `--server.address localhost` it can
+only be reached from your own computer; without it, others on the same network could
+open it too. It shows your own `data/transactions.csv` if it exists, otherwise the
 example data. You can also upload another CSV file in the sidebar.
 
 - **Return over time:** the gap between the two lines is the effect of inflation.

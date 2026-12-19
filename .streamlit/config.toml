@@ -1,7 +1,9 @@
+# Used on your own computer and on Streamlit Community Cloud. The address is not set
+# here, because the cloud version must be reachable from outside. On your own computer
+# add "--server.address localhost" so nobody else on the network can open the dashboard.
 [server]
-# Only this computer can open the dashboard, not others on the same network.
-address = "localhost"
 showEmailPrompt = false
+maxUploadSize = 1  # MB, far more than a list of purchases needs
 
 [browser]
 gatherUsageStats = false
