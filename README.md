@@ -7,6 +7,8 @@ of inflation are visible.
 
 > Status: **v0.4** – web dashboard and command-line version with live prices and real returns. See the [roadmap](#roadmap).
 
+![Dashboard with the example data](docs/dashboard.png)
+
 ## Example
 
 ```text
@@ -40,6 +42,14 @@ The same investment, seen in three ways:
 - Uses `Decimal` instead of `float` for money, so there are no rounding surprises
 - Clear error messages with line numbers for bad CSV rows
 - Unit tests with `pytest`
+
+## Built with
+
+- **Python**, with `Decimal` for exact money calculations
+- **pandas** for the daily history
+- **Streamlit** and **Altair** for the dashboard and charts
+- **yfinance** for market prices, the TCMB website for official inflation data
+- **pytest** for unit tests and a test of the whole dashboard, with the internet replaced by fakes
 
 ## Getting started
 
@@ -122,6 +132,7 @@ portfolio_tracker/  # all calculations, shared by dashboard and command line
   inflation.py      # Turkish CPI data + inflation adjustment
   timeline.py       # day-by-day history for the charts
   __main__.py       # command-line interface
+docs/               # screenshot
 tests/              # pytest unit tests (internet replaced by fakes)
 data/               # example transactions
 ```
