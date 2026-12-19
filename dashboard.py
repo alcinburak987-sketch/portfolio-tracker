@@ -25,6 +25,9 @@ DATA_DIR = Path(__file__).parent / "data"
 OWN_CSV = DATA_DIR / "transactions.csv"
 EXAMPLE_CSV = DATA_DIR / "transactions.example.csv"
 
+# Pixels. Wide enough for an amount like ₺1,234,567.
+METRIC_WIDTH = 170
+
 # Column name -> label of its line in the charts.
 VALUE_LINES = {
     "value": "Portfolio value",
@@ -86,30 +89,49 @@ def percent(value: Decimal | None) -> str:
 def show_summary(holdings: list[Holding]) -> None:
     portfolio = total(holdings)
 
-    value, invested, shares, average = st.columns(4)
-    value.metric("Value today", f"₺{portfolio.value_try:,.0f}", f"{portfolio.profit_try:+,.0f} TRY")
-    invested.metric("Invested", f"₺{portfolio.cost_try:,.0f}")
-    # Adding up or averaging shares of different funds would not mean anything.
-    if len(holdings) == 1:
-        shares.metric("Shares", f"{portfolio.shares:,.4f}", help="Number of shares you own.")
-        average.metric(
-            "Average cost",
-            f"${portfolio.average_cost_usd:,.2f}",
-            help="Average price paid per share, in USD.",
+    # Boxes in a horizontal container move to the next line when the window is narrow.
+    with st.container(horizontal=True):
+        st.metric(
+            "Value today",
+            f"₺{portfolio.value_try:,.0f}",
+            f"{portfolio.profit_try:+,.0f} TRY",
+            width=METRIC_WIDTH,
         )
+        st.metric("Invested", f"₺{portfolio.cost_try:,.0f}", width=METRIC_WIDTH)
+        # Adding up or averaging shares of different funds would not mean anything.
+        if len(holdings) == 1:
+            st.metric(
+                "Shares",
+                f"{portfolio.shares:,.4f}",
+                help="Number of shares you own.",
+                width=METRIC_WIDTH,
+            )
+            st.metric(
+                "Average cost",
+                f"${portfolio.average_cost_usd:,.2f}",
+                help="Average price paid per share, in USD.",
+                width=METRIC_WIDTH,
+            )
 
-    usd, lira, real, _ = st.columns(4)  # 4 columns to line up with the row above
-    usd.metric("Return in USD", percent(portfolio.return_usd), help="Change of the fund itself.")
-    lira.metric(
-        "Return in TRY",
-        percent(portfolio.return_try),
-        help="Also includes the change of the USD/TRY exchange rate.",
-    )
-    real.metric(
-        "Real return",
-        percent(portfolio.real_return_try),
-        help="Return in TRY after Turkish inflation: the change in what your money can buy.",
-    )
+    with st.container(horizontal=True):
+        st.metric(
+            "Return in USD",
+            percent(portfolio.return_usd),
+            help="Change of the fund itself.",
+            width=METRIC_WIDTH,
+        )
+        st.metric(
+            "Return in TRY",
+            percent(portfolio.return_try),
+            help="Also includes the change of the USD/TRY exchange rate.",
+            width=METRIC_WIDTH,
+        )
+        st.metric(
+            "Real return",
+            percent(portfolio.real_return_try),
+            help="Return in TRY after Turkish inflation: the change in what your money can buy.",
+            width=METRIC_WIDTH,
+        )
 
 
 def line_chart(
