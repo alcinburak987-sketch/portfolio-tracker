@@ -62,9 +62,13 @@ def parse_tcmb_table(html: str) -> dict[date, Decimal]:
     return rates
 
 
-def inflation_factor(rates: Mapping[date, Decimal], since: date) -> Decimal:
+def inflation_factor(
+    rates: Mapping[date, Decimal], since: date, until: date | None = None
+) -> Decimal:
     """How many times prices have multiplied from the month of `since` until the
     latest published month, e.g. 1.30 means prices went up 30%.
+
+    With `until`, stop at that month if it is earlier than the latest one.
 
     The rate of the purchase month itself is not counted: it describes the change
     from the previous month, which mostly happened before the purchase.
@@ -73,6 +77,8 @@ def inflation_factor(rates: Mapping[date, Decimal], since: date) -> Decimal:
         raise InflationError("no inflation data")
 
     latest = max(rates)
+    if until is not None:
+        latest = min(latest, until.replace(day=1))
     factor = Decimal(1)
     month = _next_month(since)
     while month <= latest:

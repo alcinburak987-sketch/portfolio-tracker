@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import TextIO
 
 REQUIRED_COLUMNS = ("date", "ticker", "shares", "price_usd", "usd_try")
 
@@ -33,17 +34,25 @@ class Transaction:
 def load_transactions(path: str | Path) -> list[Transaction]:
     """Read transactions from a CSV file and return them sorted by date."""
     path = Path(path)
-    with path.open(newline="", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        missing = [c for c in REQUIRED_COLUMNS if c not in (reader.fieldnames or [])]
-        if missing:
-            raise ValueError(f"{path.name}: missing columns: {', '.join(missing)}")
-        # Line 1 is the header, so data starts on line 2.
-        transactions = [_parse_row(row, line_no) for line_no, row in enumerate(reader, start=2)]
+    # "utf-8-sig" also accepts the invisible marker (BOM) that Excel adds to CSV files.
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        return parse_transactions(f, path.name)
+
+
+def parse_transactions(file: TextIO, name: str) -> list[Transaction]:
+    """Read transactions from an open CSV file, e.g. one uploaded in the dashboard."""
+    reader = csv.DictReader(file)
+    missing = [c for c in REQUIRED_COLUMNS if c not in (reader.fieldnames or [])]
+    if missing:
+        raise ValueError(f"{name}: missing columns: {', '.join(missing)}")
+    # Line 1 is the header, so data starts on line 2.
+    transactions = [_parse_row(row, line_no) for line_no, row in enumerate(reader, start=2)]
     return sorted(transactions, key=lambda t: t.date)
 
 
-def _parse_row(row: dict[str, str], line_no: int) -> Transaction:
+def _parse_row(row: dict[str, str | None], line_no: int) -> Transaction:
+    # A row with too few columns gives None: treat it like an empty cell.
+    row = {column: row[column] or "" for column in REQUIRED_COLUMNS}
     try:
         tx_date = date.fromisoformat(row["date"].strip())
     except ValueError as e:

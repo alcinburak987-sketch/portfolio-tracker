@@ -4,5 +4,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
+# Local editor/tool settings
+.claude/
+
 # Your real transactions are personal financial data: never commit them.
 data/transactions.csv

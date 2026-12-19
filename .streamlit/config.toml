@@ -1,0 +1,7 @@
+[server]
+# Only this computer can open the dashboard, not others on the same network.
+address = "localhost"
+showEmailPrompt = false
+
+[browser]
+gatherUsageStats = false

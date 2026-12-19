@@ -40,6 +40,7 @@ def test_missing_column_is_reported(tmp_path):
         ("2026-13-01,VOO,1,600,42", "invalid date"),
         ("2026-01-01,,1,600,42", "ticker is empty"),
         ("2026-01-01,VOO,abc,600,42", "shares is not a number"),
+        ("2026-01-01,VOO,1,600", "usd_try is not a number"),
         ("2026-01-01,VOO,-1,600,42", "shares must be a positive"),
         ("2026-01-01,VOO,1,600,NaN", "usd_try must be a positive"),
     ],
@@ -48,6 +49,11 @@ def test_bad_rows_report_line_number(tmp_path, row, message):
     path = write_csv(tmp_path, row + "\n")
     with pytest.raises(ValueError, match=f"line 2: {message}"):
         load_transactions(path)
+
+
+def test_accepts_csv_saved_by_excel(tmp_path):
+    path = write_csv(tmp_path, "2026-01-01,VOO,1,600,42\n", header="\ufeff" + HEADER)
+    assert len(load_transactions(path)) == 1
 
 
 def test_example_file_loads():

@@ -40,6 +40,10 @@ def test_factor_is_one_when_no_later_month_is_published():
     assert inflation_factor(RATES, date(2026, 5, 3)) == 1
 
 
+def test_factor_can_stop_at_an_earlier_month():
+    assert inflation_factor(RATES, date(2025, 12, 15), until=date(2026, 1, 20)) == D("1.10")
+
+
 def test_missing_month_raises_instead_of_being_skipped():
     rates = {date(2026, 1, 1): D("10"), date(2026, 3, 1): D("10")}
     with pytest.raises(InflationError, match="2026-02"):

@@ -5,7 +5,7 @@ ETF purchase) and see the real picture: total cost, current value and returns
 **in USD, in TRY and after inflation**, so the effects of the exchange rate and
 of inflation are visible.
 
-> Status: **v0.3** – command-line version with live prices and real returns. See the [roadmap](#roadmap).
+> Status: **v0.4** – web dashboard and command-line version with live prices and real returns. See the [roadmap](#roadmap).
 
 ## Example
 
@@ -30,6 +30,7 @@ The same investment, seen in three ways:
 
 ## Features
 
+- Web dashboard with interactive charts of the value and the returns over time
 - Fetches the latest price and USD/TRY rate from Yahoo Finance automatically
 - Calculates the inflation-adjusted (real) return with official Turkish CPI data
 - Any price can also be entered by hand (works offline)
@@ -49,11 +50,24 @@ python -m venv .venv
 .venv\Scripts\activate          # Windows (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements-dev.txt
 
+streamlit run dashboard.py      # open the web dashboard
+python -m portfolio_tracker data/transactions.example.csv   # or use the command line
 python -m pytest                # run the tests (no internet needed)
-python -m portfolio_tracker data/transactions.example.csv
 ```
 
-Prices you give by hand are used as they are; everything else is fetched:
+## Dashboard
+
+The dashboard opens at <http://localhost:8501> and can only be reached from your own
+computer. It shows your own `data/transactions.csv` if it exists, otherwise the
+example data. You can also upload another CSV file in the sidebar.
+
+- **Return over time:** the gap between the two lines is the effect of inflation.
+- **Value over time:** portfolio value next to the invested money.
+- **Purchases:** the result of every single purchase.
+
+## Command line
+
+Prices you give by hand on the command line are used as they are; everything else is fetched:
 
 ```bash
 python -m portfolio_tracker data/transactions.csv --price VOO=640    # VOO price by hand
@@ -100,11 +114,13 @@ purchase each month.
 ## Project structure
 
 ```text
-portfolio_tracker/
+dashboard.py        # web dashboard (Streamlit), only the screen
+portfolio_tracker/  # all calculations, shared by dashboard and command line
   transactions.py   # Transaction model + CSV loading and validation
   calculations.py   # cost, value and return calculations
   prices.py         # PriceSource interface + Yahoo Finance implementation
   inflation.py      # Turkish CPI data + inflation adjustment
+  timeline.py       # day-by-day history for the charts
   __main__.py       # command-line interface
 tests/              # pytest unit tests (internet replaced by fakes)
 data/               # example transactions
@@ -116,7 +132,12 @@ data/               # example transactions
 - [x] Inflation-adjusted (real) return using Turkish CPI data
 - [ ] Compare against simple alternatives (e.g. holding USD, TRY deposit)
 - [ ] Include broker fees and FX spread
-- [ ] Web dashboard with charts (Streamlit)
+- [x] Web dashboard with charts (Streamlit)
+
+## Limitations
+
+- Only purchases are supported: no sales, dividends, taxes or fees yet.
+- Stock splits after a purchase are not handled.
 
 ## Disclaimer
 
