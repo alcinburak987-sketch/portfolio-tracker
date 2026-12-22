@@ -34,7 +34,8 @@ The same investment, seen in three ways:
 
 ## Features
 
-- Web dashboard with interactive charts of the value and the returns over time
+- Web dashboard for desktop and phone, in light and dark mode, that leads with the real return in one plain sentence
+- Interactive charts of the value and the returns over time
 - Fetches the latest price and USD/TRY rate from Yahoo Finance automatically
 - Calculates the inflation-adjusted (real) return with official Turkish CPI data
 - Compares the result with keeping the same money in US dollars or in gram gold
@@ -79,9 +80,12 @@ The [live demo](https://real-return-tracker.streamlit.app/) runs on Streamlit Co
 Cloud. A file uploaded there is sent to that server, so use the dashboard on your own
 computer for your real purchases.
 
-- **Return over time:** the gap between the two lines is the effect of inflation.
-- **Value over time:** portfolio value next to the invested money.
-- **Purchases:** the result of every single purchase.
+- **Real return:** the main number, with a sentence that says what it means.
+- **The same money, kept elsewhere:** the portfolio next to US dollars and gram gold. Only
+  a bar that passes the dashed inflation line gained purchasing power.
+- **Return tab:** the gap between the two lines is the effect of inflation.
+- **Value tab:** portfolio value next to the invested money.
+- **Purchases tab:** shares, average cost and the result of every single purchase.
 
 ## Command line
 
