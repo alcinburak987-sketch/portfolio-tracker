@@ -13,6 +13,9 @@ if TYPE_CHECKING:
 
 # Yahoo Finance symbol for the USD/TRY exchange rate.
 USD_TRY_SYMBOL = "TRY=X"
+# Gold futures in New York, in USD per troy ounce. Very close to the spot price.
+GOLD_SYMBOL = "GC=F"
+GRAMS_PER_TROY_OUNCE = 31.1034768
 
 
 class PriceFetchError(Exception):
@@ -82,3 +85,15 @@ class YahooFinanceSource:
 def fetch_quotes(symbols: Iterable[str], source: PriceSource) -> dict[str, Quote]:
     """Fetch the latest quote for every symbol, failing on the first error."""
     return {symbol: source.latest(symbol) for symbol in symbols}
+
+
+def gram_gold_prices(ounce_usd: pd.Series, usd_try: pd.Series) -> dict[date, Decimal]:
+    """Daily price of one gram of gold in TRY.
+
+    The two markets have different holidays, so a missing day uses the last known value.
+    """
+    days = ounce_usd.index.union(usd_try.index)
+    gram_try = (
+        ounce_usd.reindex(days).ffill() * usd_try.reindex(days).ffill() / GRAMS_PER_TROY_OUNCE
+    )
+    return {day.date(): Decimal(f"{price:.4f}") for day, price in gram_try.dropna().items()}

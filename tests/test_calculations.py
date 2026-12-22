@@ -3,7 +3,7 @@ from decimal import Decimal as D
 
 import pytest
 
-from portfolio_tracker.calculations import summarize, total, usd_cash_value
+from portfolio_tracker.calculations import asset_value, summarize, total, usd_cash_value
 from portfolio_tracker.transactions import Transaction
 
 
@@ -44,6 +44,28 @@ def test_usd_cash_matches_hand_calculation():
     purchase = tx(shares="1", price=D("5000") / D("45.93"), usd_try="45.93")
 
     assert round(usd_cash_value([purchase], D("51.365"))) == 5592
+
+
+def test_asset_value_buys_at_the_price_of_each_purchase_day():
+    purchases = [
+        tx(shares="1", price="100", usd_try="40"),  # 4,000 TRY at 2,000 -> 2 units
+        tx(shares="1", price="100", usd_try="50", day=3),  # 5,000 TRY at 2,500 -> 2 units
+    ]
+    prices = {date(2026, 1, 1): D("2000"), date(2026, 1, 3): D("2500"), date(2026, 1, 9): D("3000")}
+
+    assert asset_value(purchases, prices) == D("12000")
+
+
+def test_asset_value_uses_the_last_price_before_a_closed_day():
+    # Bought on the 4th, when the market was closed: the price of the 2nd counts, not the 5th.
+    prices = {date(2026, 1, 2): D("2000"), date(2026, 1, 5): D("4000")}
+
+    assert asset_value([tx(price="100", usd_try="40", day=4)], prices) == D("8000")
+
+
+def test_asset_value_without_a_price_for_the_purchase_day_raises():
+    with pytest.raises(ValueError, match="no price on or before 2026-01-01"):
+        asset_value([tx()], {date(2026, 1, 2): D("2000")})
 
 
 def test_currency_effect_shows_up_only_in_try_return():

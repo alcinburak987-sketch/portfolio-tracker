@@ -10,7 +10,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from portfolio_tracker.inflation import InflationError, TcmbInflationSource
-from portfolio_tracker.prices import USD_TRY_SYMBOL, PriceFetchError, YahooFinanceSource
+from portfolio_tracker.prices import GOLD_SYMBOL, USD_TRY_SYMBOL, PriceFetchError, YahooFinanceSource
 from portfolio_tracker.transactions import Transaction
 
 DASHBOARD = Path(__file__).parent.parent / "dashboard.py"
@@ -60,7 +60,7 @@ def test_shows_all_returns():
     shown = metrics(app)
     assert list(shown) == [
         "Value today", "Invested", "Shares", "Average cost",
-        "Return in USD", "Return in TRY", "Real return", "If kept in USD",
+        "Return in USD", "Return in TRY", "Real return", "If kept in USD", "If kept in gold",
     ]
     assert "n/a" not in shown.values()
     assert not app.error and not app.warning
@@ -75,6 +75,8 @@ def test_shares_and_average_cost_of_one_fund(monkeypatch):
     assert shown["Average cost"] == "$675.00"
     # 2,700 USD at the fake rate of 50 TRY
     assert shown["If kept in USD"] == "₺135,000"
+    # The fake gold price never changes, so the 121,500 TRY paid keeps its value
+    assert shown["If kept in gold"] == "₺121,500"
 
 
 def test_shares_and_average_cost_are_hidden_for_different_funds(monkeypatch):
@@ -96,6 +98,20 @@ def test_missing_inflation_shows_warning_but_keeps_the_rest(monkeypatch):
     assert "offline" in app.warning[0].value
     assert metrics(app)["Real return"] == "n/a"
     assert metrics(app)["Return in TRY"] != "n/a"
+
+
+def test_missing_gold_price_shows_warning_but_keeps_the_rest(monkeypatch):
+    def no_gold(self, symbol, start):
+        if symbol == GOLD_SYMBOL:
+            raise PriceFetchError("no gold today")
+        return fake_history(self, symbol, start)
+
+    monkeypatch.setattr(YahooFinanceSource, "history", no_gold)
+    app = run()
+
+    assert "no gold today" in app.warning[0].value
+    assert metrics(app)["If kept in gold"] == "n/a"
+    assert "n/a" not in metrics(app)["If kept in USD"]
 
 
 def test_missing_prices_show_an_error(monkeypatch):

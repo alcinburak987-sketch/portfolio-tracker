@@ -15,9 +15,21 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from portfolio_tracker.calculations import Holding, summarize, total, usd_cash_value
+from portfolio_tracker.calculations import (
+    Holding,
+    asset_value,
+    summarize,
+    total,
+    usd_cash_value,
+)
 from portfolio_tracker.inflation import InflationError, TcmbInflationSource
-from portfolio_tracker.prices import USD_TRY_SYMBOL, PriceFetchError, YahooFinanceSource
+from portfolio_tracker.prices import (
+    GOLD_SYMBOL,
+    USD_TRY_SYMBOL,
+    PriceFetchError,
+    YahooFinanceSource,
+    gram_gold_prices,
+)
 from portfolio_tracker.timeline import build_timeline
 from portfolio_tracker.transactions import Transaction, load_transactions, parse_transactions
 
@@ -86,7 +98,9 @@ def percent(value: Decimal | None) -> str:
     return "n/a" if value is None else f"{value:+.2%}"
 
 
-def show_summary(holdings: list[Holding], kept_in_usd: Decimal) -> None:
+def show_summary(
+    holdings: list[Holding], kept_in_usd: Decimal, kept_in_gold: Decimal | None
+) -> None:
     portfolio = total(holdings)
 
     # Boxes in a horizontal container move to the next line when the window is narrow.
@@ -132,11 +146,22 @@ def show_summary(holdings: list[Holding], kept_in_usd: Decimal) -> None:
             help="Return in TRY after Turkish inflation: the change in what your money can buy.",
             width=METRIC_WIDTH,
         )
+
+    # The same money, kept in something else.
+    with st.container(horizontal=True):
         st.metric(
             "If kept in USD",
             f"₺{kept_in_usd:,.0f}",
             help="Value today if you had only exchanged the same money to US dollars on each "
             "purchase day. Compare it with the value today.",
+            width=METRIC_WIDTH,
+        )
+        st.metric(
+            "If kept in gold",
+            "n/a" if kept_in_gold is None else f"₺{kept_in_gold:,.0f}",
+            help="Value today if you had bought gram gold with the same money on each purchase "
+            "day, at the world market price. A jeweller or bank charges more when you buy and "
+            "pays less when you sell.",
             width=METRIC_WIDTH,
         )
 
@@ -276,7 +301,15 @@ def main() -> None:
         rates = None
         holdings = summarize(transactions, prices, usd_try.price)
 
-    show_summary(holdings, usd_cash_value(transactions, usd_try.price))
+    try:
+        gold_prices = gram_gold_prices(fetch_history(GOLD_SYMBOL, start), usd_try_history)
+        kept_in_gold = asset_value(transactions, gold_prices)
+    except (PriceFetchError, ValueError) as e:
+        st.warning(f"The gold comparison is not available: {e}")
+        gold_prices = {}
+        kept_in_gold = None
+
+    show_summary(holdings, usd_cash_value(transactions, usd_try.price), kept_in_gold)
 
     try:
         timeline = build_timeline(transactions, history, usd_try_history, rates)
@@ -305,6 +338,9 @@ def main() -> None:
 
     used = [f"{t} {q.price:,.2f} USD ({q.as_of})" for t, q in quotes.items()]
     used.append(f"USD/TRY {usd_try.price:.4f} ({usd_try.as_of})")
+    if gold_prices:
+        gold_day = max(gold_prices)
+        used.append(f"gram gold {gold_prices[gold_day]:,.2f} TRY ({gold_day})")
     sources = f"Prices: {', '.join(used)}, {YahooFinanceSource.name}."
     if rates:
         sources += f" Inflation: CPI through {max(rates):%Y-%m}, {TcmbInflationSource.name}."

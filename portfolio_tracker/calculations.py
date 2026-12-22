@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -107,6 +108,23 @@ def usd_cash_value(transactions: Iterable[Transaction], current_usd_try: Decimal
     """
     dollars = sum((tx.cost_try / tx.usd_try for tx in transactions), Decimal(0))
     return dollars * current_usd_try
+
+
+def asset_value(transactions: Iterable[Transaction], prices_try: Mapping[date, Decimal]) -> Decimal:
+    """Value today in TRY if the money had bought another asset instead, e.g. gold.
+
+    `prices_try` maps days to the price of one unit. A purchase on a day without a
+    price (weekend, holiday) uses the last price before it. The latest price is
+    used as the price of today.
+    """
+    days = sorted(prices_try)
+    units = Decimal(0)
+    for tx in transactions:
+        position = bisect_right(days, tx.date)  # number of days up to the purchase
+        if position == 0:
+            raise ValueError(f"no price on or before {tx.date}")
+        units += tx.cost_try / prices_try[days[position - 1]]
+    return units * prices_try[days[-1]] if units else Decimal(0)
 
 
 def total(holdings: Iterable[Holding]) -> Holding:

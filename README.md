@@ -37,7 +37,7 @@ The same investment, seen in three ways:
 - Web dashboard with interactive charts of the value and the returns over time
 - Fetches the latest price and USD/TRY rate from Yahoo Finance automatically
 - Calculates the inflation-adjusted (real) return with official Turkish CPI data
-- Compares the result with simply keeping the same money in US dollars
+- Compares the result with keeping the same money in US dollars or in gram gold
 - Any price can also be entered by hand (works offline)
 - Reads purchases from a simple CSV file
 - Groups purchases by ticker and calculates average cost
@@ -112,6 +112,19 @@ real return = current value in TRY / total real cost - 1
   not included and the real return is slightly optimistic when prices are rising.
 - If the data cannot be fetched, the tool prints a warning and shows `n/a`.
 
+## How the gold comparison works
+
+The TRY amount of every purchase is divided by the gram gold price of that day. The
+total grams are then valued at the latest price:
+
+```text
+gram gold in TRY = gold in USD per ounce x USD/TRY / 31.1034768
+```
+
+The gold price is the New York futures price from Yahoo Finance. It does not include
+the difference between the buying and selling price of a jeweller or bank, so real
+results would be a little lower.
+
 ## Your own data
 
 Copy `data/transactions.example.csv` to `data/transactions.csv` and enter your
@@ -150,6 +163,8 @@ data/               # example transactions
 - [x] Fetch current prices and USD/TRY automatically
 - [x] Inflation-adjusted (real) return using Turkish CPI data
 - [x] Compare with keeping the money in US dollars
+- [x] Compare with gram gold
+- [ ] Compare with a Turkish mutual fund (TEFAS)
 - [ ] Compare with a TRY deposit
 - [ ] Include broker fees and FX spread
 - [x] Web dashboard with charts (Streamlit)
