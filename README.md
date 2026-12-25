@@ -1,5 +1,7 @@
 # Portfolio Tracker
 
+[![Tests](https://github.com/alcinburak987-sketch/portfolio-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/alcinburak987-sketch/portfolio-tracker/actions/workflows/tests.yml)
+
 A small Python tool to track regular investment purchases (for example a monthly
 ETF purchase) and see the real picture: total cost, current value and returns
 **in USD, in TRY and after inflation**, so the effects of the exchange rate and
